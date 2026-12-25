@@ -2,17 +2,28 @@
 
 `evm-failure-packet` turns EVM revert evidence into deterministic JSON. It runs offline and writes only JSON to stdout; diagnostics go to stderr.
 
-## Build and run
+## Quickstart
 
 Requires Go 1.24.4 or later.
 
-This repository is source-only. It has no published tags or release artifacts; build the CLI from the checked-out source.
+This repository is source-only. From the root of the checked-out source, build
+the CLI and decode the bundled `Error("oops")` fixture. Running the CLI needs
+no RPC endpoint, credentials, or network access.
+
+PowerShell (Windows):
+
+```powershell
+$env:CGO_ENABLED = '0'
+go build -trimpath -o evm-failure-packet.exe .
+if ($LASTEXITCODE -ne 0) { throw 'evm-failure-packet build failed' }
+.\evm-failure-packet.exe --raw ((Get-Content -Raw -LiteralPath .\internal\cli\testdata\error-string.hex).Trim())
+```
+
+POSIX shell:
 
 ```sh
-go build -o evm-failure-packet .
-./evm-failure-packet --raw 0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000046f6f707300000000000000000000000000000000000000000000000000000000
-./evm-failure-packet --input receipt.json --abi contract.json
-cat trace.json | ./evm-failure-packet --input - --abi contract.json --abi library.json
+CGO_ENABLED=0 go build -trimpath -o evm-failure-packet . &&
+  ./evm-failure-packet --raw "$(cat internal/cli/testdata/error-string.hex)"
 ```
 
 The synthetic raw input is the complete ABI encoding of `Error("oops")`. Its exact output is:
@@ -22,6 +33,9 @@ The synthetic raw input is the complete ABI encoding of `Error("oops")`. Its exa
 ```
 
 Exactly one of `--raw` and `--input` is required. `--abi` may be repeated up to 32 times.
+
+For your own files, use `--input receipt.json --abi contract.json`, or pass
+`--input -` to read from stdin.
 
 ## Accepted input
 
